@@ -24,11 +24,7 @@ Route::get('/categories/{id}/jobs', [CategoryController::class, 'jobs']);
 Route::get('/jobs/category/{category}', [JobController::class, 'jobsByCategory']);
 Route::get('/jobs/{job}', [JobController::class, 'show']);
 
-/*
-|--------------------------------------------------------------------------
-| Protected routes (login required)
-|--------------------------------------------------------------------------
-*/
+
 
 Route::middleware(['jwt.auth'])->group(function () {
 
