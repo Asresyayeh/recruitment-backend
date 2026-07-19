@@ -8,11 +8,7 @@ use App\Http\Controllers\CandidateController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Api\ApplicationController;
 
-/*
-|--------------------------------------------------------------------------
-| Public routes (no login needed)
-|--------------------------------------------------------------------------
-*/
+
 
 Route::post('register', [UserController::class, 'register']);
 Route::post('login', [UserController::class, 'login']);
