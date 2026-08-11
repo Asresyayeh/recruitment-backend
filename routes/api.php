@@ -16,7 +16,6 @@ Route::post('login', [UserController::class, 'login']);
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{id}/jobs', [CategoryController::class, 'jobs']);
 
-// Keep the category route before /jobs/{job}
 Route::get('/jobs/category/{category}', [JobController::class, 'jobsByCategory']);
 Route::get('/jobs/{job}', [JobController::class, 'show']);
 
