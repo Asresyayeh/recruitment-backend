@@ -17,7 +17,7 @@ return new class extends Migration
          $table->string('title');
         $table->text('description');
         $table->string('location')->nullable();
-        $table->string('type')->default('full-time'); // full-time, part-time, internship
+        $table->string('type')->default('full-time'); 
         $table->decimal('salary', 10, 2)->nullable();
         $table->timestamps();
     });
