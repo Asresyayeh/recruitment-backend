@@ -11,7 +11,6 @@ return new class extends Migration
         Schema::create('candidate', function (Blueprint $table) {
             $table->id();
             
-            // Link candidate to user
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
 
             // Candidate-specific fields
