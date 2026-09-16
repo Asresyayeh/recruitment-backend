@@ -13,7 +13,6 @@ return new class extends Migration
             
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
 
-            // Candidate-specific fields
             $table->string('resume_path')->nullable();
             $table->text('skills')->nullable();
             $table->text('experience')->nullable();
