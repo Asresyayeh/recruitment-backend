@@ -16,7 +16,7 @@ return new class extends Migration
                 ->onDelete('cascade');
 
             $table->foreignId('job_id')
-                ->constrained('jobs')  // <-- explicit reference
+                ->constrained('jobs')  
                 ->onDelete('cascade');
 
             $table->string('status')->default('pending');
