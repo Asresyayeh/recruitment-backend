@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('companies', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade'); // links to recruiter
+            $table->foreignId('user_id')->constrained()->onDelete('cascade'); 
             $table->string('name');
             $table->string('website')->nullable();
             $table->string('address')->nullable();
