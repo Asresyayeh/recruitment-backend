@@ -18,7 +18,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('companies', function (Blueprint $table) {
-            $table->dropColumn('logo'); // Remove logo column if rolled back
+            $table->dropColumn('logo');
         });
     }
 };
