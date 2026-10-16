@@ -10,7 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('jobs', function (Blueprint $table) {
-            //
+            
             $table->string('category')->nullable()->after('salary');
         });
     }
@@ -21,7 +21,7 @@ return new class extends Migration
         Schema::table('jobs', function (Blueprint $table) {
             $table->dropColumn('category');
 
-            //
+            
         });
     }
 };
