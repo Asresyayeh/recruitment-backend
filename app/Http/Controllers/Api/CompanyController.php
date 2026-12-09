@@ -1,12 +1,11 @@
 <?php
-
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\CompanyService;
 use Illuminate\Http\Request;
-use Exception;
 use Illuminate\Support\Facades\Auth;
+use Exception;
 
 class CompanyController extends Controller
 {
@@ -17,6 +16,9 @@ class CompanyController extends Controller
         $this->companyService = $companyService;
     }
 
+    /**
+     * Create a new company.
+     */
     public function store(Request $request)
     {
         if (!Auth::check()) {
@@ -25,32 +27,53 @@ class CompanyController extends Controller
             ], 401);
         }
 
+        // Temporary logo upload debugging
+        if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
+
+            logger()->info('Company logo upload debug', [
+                'valid' => $file->isValid(),
+                'upload_error' => $file->getError(),
+                'upload_error_message' => $file->getErrorMessage(),
+                'size' => $file->getSize(),
+                'mime' => $file->getMimeType(),
+                'original_name' => $file->getClientOriginalName(),
+            ]);
+        } else {
+            logger()->warning('Company logo was not received', [
+                'content_type' => $request->header('Content-Type'),
+                'content_length' => $request->header('Content-Length'),
+            ]);
+        }
+
         $data = $request->validate([
-            'name'    => 'required|string',
+            'name' => 'required|string',
             'description' => 'required|string',
             'website' => 'nullable|string',
             'address' => 'required|string',
             'company_domain' => 'nullable|string',
-            'logo'    => 'nullable|image|max:2048'
+            'logo' => 'nullable|image|max:2048',
         ]);
 
         try {
-
             $company = $this->companyService->createCompany($data);
 
             return response()->json($company, 201);
-        } catch (Exception $e) {
 
+        } catch (Exception $e) {
             return response()->json([
                 'message' => $e->getMessage()
             ], 400);
         }
     }
 
+    /**
+     * Verify company email.
+     */
     public function verify(Request $request)
     {
         $request->validate([
-            'code' => 'required|numeric'
+            'code' => 'required|numeric',
         ]);
 
         return response()->json(
@@ -58,6 +81,9 @@ class CompanyController extends Controller
         );
     }
 
+    /**
+     * Get the authenticated user's company.
+     */
     public function show()
     {
         $company = $this->companyService->getCompany();
@@ -70,7 +96,10 @@ class CompanyController extends Controller
 
         return response()->json($company);
     }
-    
+
+    /**
+     * Update company details.
+     */
     public function update(Request $request)
     {
         $company = $this->companyService->getCompany();
@@ -82,19 +111,23 @@ class CompanyController extends Controller
         }
 
         $data = $request->validate([
-            'name'    => 'sometimes|string',
+            'name' => 'sometimes|string',
+            'description' => 'sometimes|nullable|string',
             'website' => 'nullable|string',
             'address' => 'sometimes|string',
-            'logo'    => 'nullable|image|max:2048'
+            'company_domain' => 'nullable|string',
+            'logo' => 'nullable|image|max:2048',
         ]);
 
         try {
-
-            $company = $this->companyService->updateCompany($company, $data);
+            $company = $this->companyService->updateCompany(
+                $company,
+                $data
+            );
 
             return response()->json($company);
-        } catch (Exception $e) {
 
+        } catch (Exception $e) {
             return response()->json([
                 'message' => $e->getMessage()
             ], 400);

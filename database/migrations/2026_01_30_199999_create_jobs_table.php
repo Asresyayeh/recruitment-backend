@@ -13,8 +13,10 @@ return new class extends Migration
 {
     Schema::create('jobs', function (Blueprint $table) {
         $table->id();
-        $table->foreignId('company_id')->constrained()->onDelete('cascade'); // links to company
-        $table->string('title');
+       $table->foreignId('employer_id')
+        ->constrained('employers')
+        ->onDelete('cascade');       
+         $table->string('title');
         $table->text('description');
         $table->string('location')->nullable();
         $table->string('type')->default('full-time'); // full-time, part-time, internship

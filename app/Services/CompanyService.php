@@ -11,6 +11,8 @@ use Exception;
 
 class CompanyService
 {
+    public function __construct(private CloudinaryService $cloudinary) {}
+
     public function createCompany(array $data): Company
     {
         try {
@@ -29,10 +31,13 @@ class CompanyService
             /*
             | Logo Upload
             */
-            $logoPath = null;
+            $logoUrl = null;
+            $logoPublicId = null;
 
             if (!empty($data['logo']) && $data['logo'] instanceof UploadedFile) {
-                $logoPath = $data['logo']->store('logos', 'public');
+                $uploaded = $this->cloudinary->upload($data['logo'], 'recruitment/company-logos', 'image');
+                $logoUrl = $uploaded['url'];
+                $logoPublicId = $uploaded['public_id'];
             }
 
             /*
@@ -49,7 +54,8 @@ class CompanyService
                 'description' => $data['description'] ?? null,
                 'website' => $data['website'] ?? null,
                 'address' => $data['address'] ?? null,
-                'logo' => $logoPath,
+                'logo' => $logoUrl,
+                'logo_public_id' => $logoPublicId,
                 'company_domain' => $data['company_domain'] ?? null,
                 'verification_code' => $verificationCode,
                 'verification_expiry' => now()->addMinutes(10),
@@ -125,7 +131,10 @@ class CompanyService
         }
 
         if (!empty($data['logo']) && $data['logo'] instanceof UploadedFile) {
-            $data['logo'] = $data['logo']->store('logos', 'public');
+            $uploaded = $this->cloudinary->upload($data['logo'], 'recruitment/company-logos', 'image');
+            $this->cloudinary->delete($company->logo_public_id, 'image');
+            $data['logo'] = $uploaded['url'];
+            $data['logo_public_id'] = $uploaded['public_id'];
         }
 
         $company->update($data);

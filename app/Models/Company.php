@@ -22,6 +22,7 @@ class Company extends Model
         'website',
         'address',
         'logo',
+        'logo_public_id',
 
         // Verification System
         'company_domain',

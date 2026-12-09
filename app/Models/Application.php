@@ -15,6 +15,7 @@ class Application extends Model
         'status',         // pending, accepted, rejected
         'cover_letter',
         'resume_path',
+        'resume_public_id',
     ];
 
     // Link to the job
@@ -32,6 +33,6 @@ class Application extends Model
     // App/Models/Application.php
 public function getResumeUrlAttribute()
 {
-    return $this->resume_path ? asset('storage/' . $this->resume_path) : null;
+    return $this->resume_path ?: null;
 }
 }

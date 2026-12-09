@@ -18,6 +18,8 @@ class Job extends Model
         'type',
         'salary',
         'category',
+        'image_url',
+        'image_public_id',
     ];
 
     public function company()

@@ -73,7 +73,7 @@ class ApplicationController extends Controller
     $applications = $this->applicationService->getUserApplications();
 
     $applications = $applications->map(function($app) {
-        $app->resume_url = $app->resume_path ? asset('storage/' . $app->resume_path) : null;
+        $app->resume_url = $app->resume_path ?: null;
         return $app;
     });
 

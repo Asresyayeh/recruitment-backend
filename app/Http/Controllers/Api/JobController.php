@@ -21,9 +21,6 @@ class JobController extends Controller
         return $this->jobService->getAllJobs();
     }
 
-    /**
-     * Recruiter dashboard jobs
-     */
     public function recruiterJobs()
     {
         return $this->jobService->getRecruiterJobs();
@@ -39,7 +36,12 @@ class JobController extends Controller
             'type' => 'required|string',
             'salary' => 'nullable|string',
             'category' => 'required|string',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
+
+        if ($request->hasFile('image') && $request->file('image')->isValid()) {
+            $data['image'] = $request->file('image');
+        }
 
         return response()->json(
             $this->jobService->createJob($data),
@@ -65,7 +67,13 @@ class JobController extends Controller
             'type' => 'sometimes|string',
             'salary' => 'sometimes|nullable|string',
             'category' => 'sometimes|string|max:255',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
+
+        if ($request->hasFile('image') && $request->file('image')->isValid()) {
+            $data['image'] = $request->file('image');
+        }
+
         return response()->json(
             $this->jobService->updateJob($job, $data)
         );

@@ -5,9 +5,12 @@ namespace App\Services;
 use App\Models\Application;
 use App\Models\Job;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 
 class ApplicationService
 {
+    public function __construct(private CloudinaryService $cloudinary) {}
+
     /**
      * Submit a new application
      */
@@ -30,8 +33,10 @@ class ApplicationService
         $data['user_id'] = $user->id;
 
         // Handle resume file safely
-        if (isset($data['resume_file']) && $data['resume_file'] && $data['resume_file']->isValid()) {
-            $data['resume_path'] = $data['resume_file']->store('resumes', 'public');
+        if (isset($data['resume_file']) && $data['resume_file'] instanceof UploadedFile && $data['resume_file']->isValid()) {
+            $uploaded = $this->cloudinary->upload($data['resume_file'], 'recruitment/resumes', 'raw');
+            $data['resume_path'] = $uploaded['url'];
+            $data['resume_public_id'] = $uploaded['public_id'];
             unset($data['resume_file']);
         }
 
@@ -88,7 +93,7 @@ class ApplicationService
                 'id' => $app->id,
                 'job' => $app->job,
                 'status' => $app->status,
-                'resume_url' => $app->resume_path ? asset('storage/' . $app->resume_path) : null,
+                'resume_url' => $app->resume_path,
             ];
         });
 }
