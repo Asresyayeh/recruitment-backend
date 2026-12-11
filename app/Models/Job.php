@@ -9,7 +9,6 @@ class Job extends Model
 {
     use HasFactory;
 
-    // Which fields can be mass assigned
     protected $fillable = [
         'company_id',
         'title',
@@ -17,7 +16,7 @@ class Job extends Model
         'location',
         'type',
         'salary',
-        'category',
+        'category_id',
         'image_url',
         'image_public_id',
     ];
@@ -27,7 +26,11 @@ class Job extends Model
         return $this->belongsTo(Company::class);
     }
 
-    // Job has many applications
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
+
     public function applications()
     {
         return $this->hasMany(Application::class);

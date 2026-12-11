@@ -81,4 +81,18 @@ class Company extends Model
     {
         return (string) random_int(100000, 999999);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Eloquent Casts
+    |--------------------------------------------------------------------------
+    */
+
+    protected function casts(): array
+    {
+        return [
+            'is_verified' => 'boolean',
+            'verification_expiry' => 'datetime',
+        ];
+    }
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Controller;
 use App\Services\CompanyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 use Exception;
 
 class CompanyController extends Controller
@@ -21,13 +22,23 @@ class CompanyController extends Controller
      */
     public function store(Request $request)
     {
-        if (!Auth::check()) {
+        // Check JWT authentication
+        try {
+            $user = auth('api')->user();
+
+            if (!$user) {
+                return response()->json([
+                    'message' => 'Unauthenticated'
+                ], 401);
+            }
+        } catch (Exception $e) {
             return response()->json([
-                'message' => 'Unauthenticated'
+                'message' => 'Authentication failed',
+                'error' => $e->getMessage()
             ], 401);
         }
 
-        // Temporary logo upload debugging
+        // Debug logo upload
         if ($request->hasFile('logo')) {
             $file = $request->file('logo');
 
@@ -46,21 +57,38 @@ class CompanyController extends Controller
             ]);
         }
 
-        $data = $request->validate([
+        // Validate request
+        $validator = Validator::make($request->all(), [
             'name' => 'required|string',
             'description' => 'required|string',
             'website' => 'nullable|string',
             'address' => 'required|string',
             'company_domain' => 'nullable|string',
-            'logo' => 'nullable|image|max:2048',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        try {
-            $company = $this->companyService->createCompany($data);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
 
-            return response()->json($company, 201);
+        try {
+            $company = $this->companyService->createCompany(
+                $validator->validated()
+            );
+
+            return response()->json([
+                'message' => 'Company created successfully',
+                'company' => $company,
+            ], 201);
 
         } catch (Exception $e) {
+            logger()->error('Company creation failed', [
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'message' => $e->getMessage()
             ], 400);
@@ -82,7 +110,7 @@ class CompanyController extends Controller
     }
 
     /**
-     * Get the authenticated user's company.
+     * Get authenticated user's company.
      */
     public function show()
     {
@@ -110,24 +138,38 @@ class CompanyController extends Controller
             ], 404);
         }
 
-        $data = $request->validate([
+        $validator = Validator::make($request->all(), [
             'name' => 'sometimes|string',
             'description' => 'sometimes|nullable|string',
             'website' => 'nullable|string',
             'address' => 'sometimes|string',
             'company_domain' => 'nullable|string',
-            'logo' => 'nullable|image|max:2048',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
 
         try {
             $company = $this->companyService->updateCompany(
                 $company,
-                $data
+                $validator->validated()
             );
 
-            return response()->json($company);
+            return response()->json([
+                'message' => 'Company updated successfully',
+                'company' => $company,
+            ]);
 
         } catch (Exception $e) {
+            logger()->error('Company update failed', [
+                'error' => $e->getMessage(),
+            ]);
+
             return response()->json([
                 'message' => $e->getMessage()
             ], 400);
