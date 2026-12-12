@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
@@ -14,7 +16,7 @@ class CloudinaryService
         $apiKey = config('cloudinary.api_key');
         $apiSecret = config('cloudinary.api_secret');
 
-        if (! $cloudName || ! $apiKey || ! $apiSecret) {
+        if (!$cloudName || !$apiKey || !$apiSecret) {
             throw new RuntimeException('Cloudinary credentials are missing.');
         }
 
@@ -24,53 +26,103 @@ class CloudinaryService
     private function signature(array $parameters, string $apiSecret): string
     {
         ksort($parameters);
+
         $toSign = collect($parameters)
-            ->map(fn ($value, $key) => $key.'='.$value)
+            ->map(fn ($value, $key) => $key . '=' . $value)
             ->implode('&');
 
-        return sha1($toSign.$apiSecret);
+        return sha1($toSign . $apiSecret);
     }
 
-    public function upload(UploadedFile $file, string $folder, string $resourceType = 'image'): array
-    {
+    public function upload(
+        UploadedFile $file,
+        string $folder,
+        string $resourceType = 'image'
+    ): array {
         [$cloudName, $apiKey, $apiSecret] = $this->credentials();
+
+        if (!$file->isValid()) {
+            throw new RuntimeException('Invalid uploaded file.');
+        }
+
         $timestamp = time();
-        $parameters = ['folder' => $folder, 'timestamp' => $timestamp];
+
+        $parameters = [
+            'folder' => $folder,
+            'timestamp' => $timestamp,
+        ];
 
         $response = Http::asMultipart()
-            ->attach('file', fopen($file->getRealPath(), 'r'), $file->getClientOriginalName())
-            ->post("https://api.cloudinary.com/v1_1/{$cloudName}/{$resourceType}/upload", [
-                'api_key' => $apiKey,
-                'timestamp' => $timestamp,
-                'folder' => $folder,
-                'signature' => $this->signature($parameters, $apiSecret),
-            ]);
+            ->attach(
+                'file',
+                file_get_contents($file->getRealPath()),
+                $file->getClientOriginalName(),
+                ['Content-Type' => $file->getMimeType()]
+            )
+            ->post(
+                "https://api.cloudinary.com/v1_1/{$cloudName}/{$resourceType}/upload",
+                [
+                    'api_key' => $apiKey,
+                    'timestamp' => $timestamp,
+                    'folder' => $folder,
+                    'signature' => $this->signature(
+                        $parameters,
+                        $apiSecret
+                    ),
+                ]
+            );
 
-        if (! $response->successful()) {
-            throw new RuntimeException('Cloudinary upload failed: '.$response->json('error.message', 'Unknown error'));
+        if (!$response->successful()) {
+            throw new RuntimeException(
+                'Cloudinary upload failed: ' .
+                $response->json('error.message', 'Unknown error')
+            );
+        }
+
+        $url = $response->json('secure_url');
+
+        if (!$url) {
+            throw new RuntimeException('Cloudinary did not return a file URL.');
         }
 
         return [
-            'url' => $response->json('secure_url'),
+            'url' => $url,
             'public_id' => $response->json('public_id'),
         ];
     }
 
-    public function delete(?string $publicId, string $resourceType = 'image'): void
-    {
-        if (! $publicId) {
+    public function delete(
+        ?string $publicId,
+        string $resourceType = 'image'
+    ): void {
+        if (!$publicId) {
             return;
         }
 
         [$cloudName, $apiKey, $apiSecret] = $this->credentials();
-        $timestamp = time();
-        $parameters = ['public_id' => $publicId, 'timestamp' => $timestamp];
 
-        Http::asForm()->post("https://api.cloudinary.com/v1_1/{$cloudName}/{$resourceType}/destroy", [
+        $timestamp = time();
+
+        $parameters = [
             'public_id' => $publicId,
-            'api_key' => $apiKey,
             'timestamp' => $timestamp,
-            'signature' => $this->signature($parameters, $apiSecret),
-        ]);
+        ];
+
+        $response = Http::asForm()->post(
+            "https://api.cloudinary.com/v1_1/{$cloudName}/{$resourceType}/destroy",
+            [
+                'public_id' => $publicId,
+                'api_key' => $apiKey,
+                'timestamp' => $timestamp,
+                'signature' => $this->signature(
+                    $parameters,
+                    $apiSecret
+                ),
+            ]
+        );
+
+        if (!$response->successful()) {
+            throw new RuntimeException('Cloudinary file deletion failed.');
+        }
     }
 }

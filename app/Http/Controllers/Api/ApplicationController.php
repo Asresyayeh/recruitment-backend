@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -25,14 +27,19 @@ class ApplicationController extends Controller
             'resume_file' => 'required|file|mimes:pdf,doc,docx|max:2048',
         ]);
 
-        if ($request->hasFile('resume_file') && $request->file('resume_file')->isValid()) {
+        if (
+            $request->hasFile('resume_file') &&
+            $request->file('resume_file')->isValid()
+        ) {
             $data['resume_file'] = $request->file('resume_file');
         }
 
         $user = auth('api')->user();
+
         $existing = Application::where('user_id', $user->id)
             ->where('job_id', $data['job_id'])
             ->first();
+
         if ($existing) {
             return response()->json([
                 'message' => 'You have already applied for this job'
@@ -44,7 +51,7 @@ class ApplicationController extends Controller
         return response()->json([
             'message' => 'Application submitted successfully',
             'application' => $application
-        ]);
+        ], 201);
     }
 
     public function applicationsByJob(Job $job)
@@ -60,7 +67,10 @@ class ApplicationController extends Controller
             'status' => 'required|string|in:pending,accepted,rejected'
         ]);
 
-        $updated = $this->applicationService->updateApplicationStatus($application, $data['status']);
+        $updated = $this->applicationService->updateApplicationStatus(
+            $application,
+            $data['status']
+        );
 
         return response()->json([
             'message' => 'Application status updated',
@@ -68,15 +78,10 @@ class ApplicationController extends Controller
         ]);
     }
 
-   public function myApplications()
-{
-    $applications = $this->applicationService->getUserApplications();
+    public function myApplications()
+    {
+        $applications = $this->applicationService->getUserApplications();
 
-    $applications = $applications->map(function($app) {
-        $app->resume_url = $app->resume_path ?: null;
-        return $app;
-    });
-
-    return response()->json($applications);
-}
+        return response()->json($applications);
+    }
 }
