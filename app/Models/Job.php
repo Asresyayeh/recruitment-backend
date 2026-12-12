@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +18,7 @@ class Job extends Model
         'category_id',
         'image_url',
         'image_public_id',
+        'status',
     ];
 
     public function company()

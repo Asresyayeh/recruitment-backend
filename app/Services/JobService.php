@@ -7,109 +7,172 @@ use Illuminate\Http\UploadedFile;
 
 class JobService
 {
-    public function __construct(private CloudinaryService $cloudinary) {}
+    public function __construct(
+        private CloudinaryService $cloudinary
+    ) {}
 
+    /**
+     * Get all publicly available jobs.
+     */
     public function getAllJobs()
     {
-        return Job::with('company')
+        return Job::with(['company', 'category'])
+            ->where('status', 'open')
             ->latest()
             ->get();
     }
 
-
+    /**
+     * Get jobs belonging to the authenticated recruiter.
+     */
     public function getRecruiterJobs()
     {
         $user = auth('api')->user();
 
         if (!$user || !$user->company) {
-            abort(403, 'Unauthorized');
+            abort(403, 'Recruiter company profile not found.');
         }
 
-        return Job::with('company')
+        return Job::with(['company', 'category'])
             ->where('company_id', $user->company->id)
             ->latest()
             ->get();
     }
 
-
+    /**
+     * Get a single job.
+     */
     public function getJobById(Job $job, $forRecruiter = false)
     {
         if ($forRecruiter) {
-            // Only load applications for recruiters
-            return $job->load('company', 'applications');
+            return $job->load([
+                'company',
+                'category',
+                'applications'
+            ]);
         }
 
-        // For job seekers: only company info, no applications
-        return $job->load('company');
+        if ($job->status !== 'open') {
+            abort(404, 'Job not found.');
+        }
+
+        return $job->load(['company', 'category']);
     }
+
     /**
-     * Create a new job (Recruiter only)
+     * Create a new job.
      */
     public function createJob(array $data)
     {
         $user = auth('api')->user();
 
         if (!$user || !$user->company) {
-            abort(401, 'Unauthenticated');
+            abort(403, 'Recruiter company profile not found.');
         }
 
+        // Associate the job with the authenticated recruiter's company.
         $data['company_id'] = $user->company->id;
 
-        if (!empty($data['image']) && $data['image'] instanceof UploadedFile) {
-            $uploaded = $this->cloudinary->upload($data['image'], 'recruitment/jobs', 'image');
+        // Only open and closed statuses are supported.
+        $data['status'] = $data['status'] ?? 'open';
+
+        // Upload job image if provided.
+        if (
+            isset($data['image']) &&
+            $data['image'] instanceof UploadedFile
+        ) {
+            $uploaded = $this->cloudinary->upload(
+                $data['image'],
+                'recruitment/jobs',
+                'image'
+            );
+
             $data['image_url'] = $uploaded['url'];
             $data['image_public_id'] = $uploaded['public_id'];
-            unset($data['image']);
         }
+
+        unset($data['image']);
 
         return Job::create($data);
     }
 
     /**
-     * Update a job
+     * Update a job.
      */
     public function updateJob(Job $job, array $data)
     {
         $user = auth('api')->user();
 
-        if (!$user || $job->company_id !== $user->company->id) {
-            abort(403, 'Unauthorized');
+        if (
+            !$user ||
+            !$user->company ||
+            $job->company_id != $user->company->id
+        ) {
+            abort(403, 'You are not authorized to update this job.');
         }
 
-        // Handle file uploads
-        if (isset($data['image']) && $data['image'] instanceof UploadedFile) {
-            $uploaded = $this->cloudinary->upload($data['image'], 'recruitment/jobs', 'image');
-            $this->cloudinary->delete($job->image_public_id, 'image');
+        if (
+            isset($data['image']) &&
+            $data['image'] instanceof UploadedFile
+        ) {
+            $uploaded = $this->cloudinary->upload(
+                $data['image'],
+                'recruitment/jobs',
+                'image'
+            );
+
+            if ($job->image_public_id) {
+                $this->cloudinary->delete(
+                    $job->image_public_id,
+                    'image'
+                );
+            }
+
             $data['image_url'] = $uploaded['url'];
             $data['image_public_id'] = $uploaded['public_id'];
         }
+
         unset($data['image']);
 
         $job->update($data);
 
-        return $job;
+        return $job->fresh(['company', 'category']);
     }
 
     /**
-     * Delete a job
+     * Delete a job.
      */
     public function deleteJob(Job $job)
     {
         $user = auth('api')->user();
 
-        if (!$user || $job->company_id !== $user->company->id) {
-            abort(403, 'Unauthorized');
+        if (
+            !$user ||
+            !$user->company ||
+            $job->company_id != $user->company->id
+        ) {
+            abort(403, 'You are not authorized to delete this job.');
         }
 
-        // Delete the image from Cloudinary
-        $this->cloudinary->delete($job->image_public_id, 'image');
+        if ($job->image_public_id) {
+            $this->cloudinary->delete(
+                $job->image_public_id,
+                'image'
+            );
+        }
 
         return $job->delete();
     }
-   public function getJobsByCategory($categoryId)
-{
-    return Job::where('category', $categoryId)  // use 'category' not 'category_id'
-              ->orderBy('created_at', 'desc')
-              ->get();
-}
+
+    /**
+     * Get jobs by category.
+     */
+    public function getJobsByCategory($categoryId)
+    {
+        return Job::with(['company', 'category'])
+            ->where('category_id', $categoryId)
+            ->where('status', 'open')
+            ->latest()
+            ->get();
+    }
 }
