@@ -5,8 +5,7 @@ use Illuminate\Support\Str;
 return [
 
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
-
+  'default' => env('DB_CONNECTION', 'pgsql'),
 
 
     'connections' => [
