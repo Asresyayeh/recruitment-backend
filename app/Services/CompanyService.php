@@ -8,6 +8,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Tymon\JWTAuth\Facades\JWTAuth;
 use Exception;
+use Illuminate\Database\Eloquent\Collection;
 
 class CompanyService
 {
@@ -116,6 +117,17 @@ class CompanyService
         $user = JWTAuth::parseToken()->authenticate();
 
         return $user?->company;
+    }
+
+    public function getCompanies(): Collection
+    {
+        $user = JWTAuth::parseToken()->authenticate();
+
+        if (!$user || !$user->isAdmin()) {
+            throw new Exception("Only admins can view all companies.");
+        }
+
+        return Company::with('owner')->get();
     }
 
     public function updateCompany(Company $company, array $data): Company

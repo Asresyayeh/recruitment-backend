@@ -50,6 +50,7 @@ Route::middleware(['jwt.auth'])->group(function () {
     // Companies
     Route::post('companies', [CompanyController::class, 'store']);
     Route::get('companies', [CompanyController::class, 'show']);
+    Route::get('admin/companies', [CompanyController::class, 'show']);
     Route::put('companies', [CompanyController::class, 'update']);
     Route::post('companies/verify', [CompanyController::class, 'verify']);
 

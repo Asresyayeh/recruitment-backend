@@ -114,15 +114,31 @@ class CompanyController extends Controller
      */
     public function show()
     {
-        $company = $this->companyService->getCompany();
+        try {
+            $user = auth('api')->user();
 
-        if (!$company) {
+            if ($user && $user->role === 'admin') {
+                $companies = $this->companyService->getCompanies();
+
+                return response()->json([
+                    'companies' => $companies,
+                ]);
+            }
+
+            $company = $this->companyService->getCompany();
+
+            if (!$company) {
+                return response()->json([
+                    'message' => 'Company not found'
+                ], 404);
+            }
+
+            return response()->json($company);
+        } catch (Exception $e) {
             return response()->json([
-                'message' => 'Company not found'
-            ], 404);
+                'message' => $e->getMessage()
+            ], 403);
         }
-
-        return response()->json($company);
     }
 
     /**
