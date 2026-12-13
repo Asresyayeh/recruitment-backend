@@ -65,6 +65,12 @@ Route::middleware(['jwt.auth'])->group(function () {
     Route::get('/jobs/{job}/applications', [ApplicationController::class, 'applicationsByJob']);
     Route::put('/applications/{application}/status', [ApplicationController::class, 'updateStatus']);
     Route::get('/my/applications', [ApplicationController::class, 'myApplications']);
+
+    // Admin - Users
+    Route::get('admin/users', [UserController::class, 'index']);
+    Route::get('admin/users/{id}', [UserController::class, 'show']);
+    Route::put('admin/users/{id}', [UserController::class, 'update']);
+    Route::delete('admin/users/{id}', [UserController::class, 'destroy']);
 });
 
 /*

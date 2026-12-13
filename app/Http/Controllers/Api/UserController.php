@@ -53,5 +53,59 @@ class UserController extends Controller
         $this->userService->logout();
         return response()->json(['message' => 'Logged out successfully']);
     }
+
+    public function index()
+    {
+        try {
+            return response()->json([
+                'users' => $this->userService->getUsers(),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], $e->getCode() ?: 400);
+        }
+    }
+
+    public function show(int $id)
+    {
+        try {
+            return response()->json([
+                'user' => $this->userService->getUserById($id),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], $e->getCode() ?: 400);
+        }
+    }
+
+    public function update(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'name' => 'sometimes|string',
+            'email' => 'sometimes|email|unique:users,email,' . $id,
+            'password' => 'sometimes|string|min:6',
+            'role' => 'sometimes|string|in:admin,recruiter,candidate',
+        ]);
+
+        try {
+            $user = $this->userService->updateUser($id, $data);
+
+            return response()->json([
+                'message' => 'User updated successfully',
+                'user' => $user,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], $e->getCode() ?: 400);
+        }
+    }
+
+    public function destroy(int $id)
+    {
+        try {
+            $this->userService->deleteUser($id);
+
+            return response()->json(['message' => 'User deleted successfully']);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], $e->getCode() ?: 400);
+        }
+    }
 }
 
