@@ -17,7 +17,7 @@ class JobController extends Controller
     {
         $this->jobService = $jobService;
     }
-    
+
     public function index()
     {
         return $this->jobService->getAllJobs();
@@ -28,7 +28,9 @@ class JobController extends Controller
         return $this->jobService->getRecruiterJobs();
     }
 
-    
+    /**
+     * Create a new job.
+     */
     public function store(Request $request)
     {
         if (!$request->has('category_id') && $request->has('categoryId')) {
@@ -38,12 +40,15 @@ class JobController extends Controller
         $data = $request->validate([
             'title' => 'required|string',
             'description' => 'required|string',
+            'responsibilities' => 'nullable|string',
+            'requirements' => 'nullable|string',
+            'application_instructions' => 'nullable|string',
             'location' => 'required|string',
             'type' => 'required|string',
             'salary' => 'nullable|string',
             'category_id' => 'required_without:category|nullable|integer|exists:categories,id',
             'category' => 'required_without:category_id|nullable',
-            'status' => 'sometimes|string|max:50',
+            'status' => 'sometimes|in:open,closed',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 
@@ -74,15 +79,22 @@ class JobController extends Controller
         );
     }
 
-
+    /**
+     * Get a single job.
+     */
     public function show(Job $job)
     {
         $user = auth('api')->user();
         $forRecruiter = $user && $user->role === 'recruiter';
 
-        return response()->json($this->jobService->getJobById($job, $forRecruiter));
+        return response()->json(
+            $this->jobService->getJobById($job, $forRecruiter)
+        );
     }
 
+    /**
+     * Update an existing job.
+     */
     public function update(Request $request, Job $job)
     {
         if (!$request->has('category_id') && $request->has('categoryId')) {
@@ -92,12 +104,15 @@ class JobController extends Controller
         $data = $request->validate([
             'title' => 'sometimes|string',
             'description' => 'sometimes|string',
+            'responsibilities' => 'sometimes|nullable|string',
+            'requirements' => 'sometimes|nullable|string',
+            'application_instructions' => 'sometimes|nullable|string',
             'location' => 'sometimes|string',
             'type' => 'sometimes|string',
             'salary' => 'sometimes|nullable|string',
             'category_id' => 'sometimes|nullable|integer|exists:categories,id',
             'category' => 'sometimes|nullable',
-            'status' => 'sometimes|string|max:50',
+            'status' => 'sometimes|in:open,closed',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ]);
 
@@ -127,7 +142,9 @@ class JobController extends Controller
         );
     }
 
-   
+    /**
+     * Delete a job.
+     */
     public function destroy(Job $job)
     {
         $this->jobService->deleteJob($job);
@@ -136,6 +153,10 @@ class JobController extends Controller
             'message' => 'Job deleted successfully'
         ]);
     }
+
+    /**
+     * Get jobs by category.
+     */
     public function jobsByCategory($category)
     {
         return $this->jobService->getJobsByCategory($category);

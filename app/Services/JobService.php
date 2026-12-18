@@ -45,11 +45,7 @@ class JobService
     public function getJobById(Job $job, $forRecruiter = false)
     {
         if ($forRecruiter) {
-            return $job->load([
-                'company',
-                'category',
-                'applications'
-            ]);
+            return $job->load(['company', 'category', 'applications']);
         }
 
         if ($job->status !== 'open') {
@@ -70,17 +66,13 @@ class JobService
             abort(403, 'Recruiter company profile not found.');
         }
 
-        // Associate the job with the authenticated recruiter's company.
         $data['company_id'] = $user->company->id;
-
-        // Only open and closed statuses are supported.
         $data['status'] = $data['status'] ?? 'open';
+        $data['responsibilities'] = $data['responsibilities'] ?? null;
+        $data['requirements'] = $data['requirements'] ?? null;
+        $data['application_instructions'] = $data['application_instructions'] ?? null;
 
-        // Upload job image if provided.
-        if (
-            isset($data['image']) &&
-            $data['image'] instanceof UploadedFile
-        ) {
+        if (isset($data['image']) && $data['image'] instanceof UploadedFile) {
             $uploaded = $this->cloudinary->upload(
                 $data['image'],
                 'recruitment/jobs',
@@ -103,18 +95,11 @@ class JobService
     {
         $user = auth('api')->user();
 
-        if (
-            !$user ||
-            !$user->company ||
-            $job->company_id != $user->company->id
-        ) {
+        if (!$user || !$user->company || $job->company_id != $user->company->id) {
             abort(403, 'You are not authorized to update this job.');
         }
 
-        if (
-            isset($data['image']) &&
-            $data['image'] instanceof UploadedFile
-        ) {
+        if (isset($data['image']) && $data['image'] instanceof UploadedFile) {
             $uploaded = $this->cloudinary->upload(
                 $data['image'],
                 'recruitment/jobs',
@@ -122,10 +107,7 @@ class JobService
             );
 
             if ($job->image_public_id) {
-                $this->cloudinary->delete(
-                    $job->image_public_id,
-                    'image'
-                );
+                $this->cloudinary->delete($job->image_public_id, 'image');
             }
 
             $data['image_url'] = $uploaded['url'];
@@ -133,7 +115,6 @@ class JobService
         }
 
         unset($data['image']);
-
         $job->update($data);
 
         return $job->fresh(['company', 'category']);
@@ -146,19 +127,12 @@ class JobService
     {
         $user = auth('api')->user();
 
-        if (
-            !$user ||
-            !$user->company ||
-            $job->company_id != $user->company->id
-        ) {
+        if (!$user || !$user->company || $job->company_id != $user->company->id) {
             abort(403, 'You are not authorized to delete this job.');
         }
 
         if ($job->image_public_id) {
-            $this->cloudinary->delete(
-                $job->image_public_id,
-                'image'
-            );
+            $this->cloudinary->delete($job->image_public_id, 'image');
         }
 
         return $job->delete();
